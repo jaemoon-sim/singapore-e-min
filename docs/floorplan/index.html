@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f7f9f8">
 <meta name="robots" content="noindex,nofollow">
-<title>The Interlace · 2D 평면도</title>
+<title>The Interlace · 2D 평면도 (영상 보정)</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2313544c'/%3E%3Cpath d='M6 15V6H26V26H6V20M18 6V16H26M6 12H12V17' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
 <style>
 :root{--ink:#1e3036;--muted:#637577;--line:#dfe6e4;--green:#106b60;--tint:#e2f3ee;--navy:#143f3c;--white:#fff;--shadow:0 3px 12px #18372d0a,0 1px 3px #22382e0c;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",Arial,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
@@ -237,7 +237,7 @@ dialog button{width:34px;height:34px}
       </defs>
       <g id="plan">
         <g id="floors"></g><g id="patterns"></g><g id="focusLayer"></g><g id="furnishing" style="display:none"></g>
-        <g id="fixtures"></g><g id="structure"></g><g id="sleepLayer"></g><g id="labels"></g><g id="dimensions"></g><g id="placed"></g><g id="measureLayer"></g>
+        <g id="fixtures"></g><g id="structure"></g><g id="columns" pointer-events="none"></g><g id="sleepLayer"></g><g id="labels"></g><g id="dimensions"></g><g id="placed"></g><g id="measureLayer"></g>
       </g>
     </svg>
     <div class="floating tools" role="group" aria-label="도면 도구">
@@ -260,6 +260,7 @@ dialog button{width:34px;height:34px}
     <section id="studio" hidden>
 <div class="bedRow"><h2>가구 배치</h2><button class="push primary" id="newPiece">＋ 새 가구</button></div>
 <p id="saveState" role="status">이 브라우저에 자동 저장됩니다.</p>
+<p id="adjustedLayout" hidden>이전 도면의 가구 위치를 보정했습니다. 가구 크기는 그대로이므로 벽과 가구 사이 간격을 확인하세요.</p>
 <div id="sharedPanel" hidden>
 <strong>공유받은 배치</strong>
 <div class="duo"><button class="primary" id="keepShared">내 배치로 저장</button><button id="backLocal">내 배치로 돌아가기</button></div>
@@ -332,14 +333,14 @@ dialog button{width:34px;height:34px}
       </div>
       <p class="guide">도면에서 두 장을 함께 끌어 옮길 수 있어요. 치수는 프레임·가드를 제외한 mm 기준입니다. 방과 간격은 추정치이므로 구매 전 실측하세요.</p>
       <details><summary>치수와 간격을 계산한 방법</summary>
-        <p>분양 자료의 외곽 비율을 매물 면적 91㎡에 맞춘 뒤 영상으로 기둥과 창가 턱의 위치를 확인했습니다. 도면에서 다시 계산한 외곽 면적은 약 91.3㎡입니다.</p>
-        <p>안방의 욕실 벽부터 오른쪽 창가 턱까지 약 2,975mm, 기둥 아래쪽부터 아래 벽까지 약 2,940mm입니다. 창가 턱 깊이는 550mm, 기둥 지름은 480mm로 가정했습니다.</p>
+        <p id="bedBasis"></p>
+        <p>안방 창가 턱의 깊이는 도면 비율로 추정했습니다. 작은방처럼 62cm라면 창가 쪽으로 쓸 수 있는 길이가 약 11cm 줄어듭니다.</p>
         <p>간격은 각 매트리스에서 욕실 벽선과 발코니 문까지의 가로·세로 여유, 원형 기둥까지의 최단거리입니다. 음수는 겹친 길이입니다. 동선과 문 사용 가능 여부는 별도로 확인하세요.</p>
         <p>두 장의 머리선을 맞추고 긴 쪽을 전체 길이로 씁니다. 한국 킹은 폭 1,600mm 예시입니다. 제품 치수가 다르면 직접 입력하세요.</p>
       </details>
     </section>
     <div class="summary">
-      <div class="eyebrow">매물 표기 면적 <span class="tag">추정 도면</span></div>
+      <div class="eyebrow">매물 표기 면적 <span class="tag">영상 보정 · 추정</span></div>
       <div class="area"><b>91<span>㎡</span></b><small>980 ft²</small></div>
       <div class="facts"><span data-icon="bed">침실 2</span><span data-icon="bath">욕실 2</span><span data-icon="rail">발코니 1</span></div>
     </div>
@@ -360,9 +361,10 @@ dialog button{width:34px;height:34px}
 <dialog id="info" aria-labelledby="aboutTitle">
   <h2 id="aboutTitle">도면 정보<button class="push" data-icon="x" aria-label="닫기" id="close"></button></h2>
   <h3>추정 기준</h3>
-  <p>매물의 980 ft²(약 91㎡)와 구조가 일치하는 A2형 분양 도면의 외곽 비율을 바탕으로, 실내 영상과 사진을 대조해 다시 그렸습니다. 분양 자료는 축척을 보장하지 않습니다.</p>
+  <p>980 ft²(약 91㎡) 매물과 구조가 일치하는 A2형 분양 도면에 빈집 영상과 가구가 있는 영상을 대조했습니다. 작은방 퀸 매트리스를 152 × 190cm로 가정해 방 크기를 395 × 260cm에서 380 × 270cm로 보정했습니다.</p>
+  <p>이 비율을 집 전체에 적용해 가로는 약 3.8% 줄이고 세로는 약 3.85% 늘렸습니다. 보정한 외곽 면적은 약 <span id="outlineArea"></span>㎡입니다. 안방 등 다른 공간의 치수는 같은 비율로 추정했으므로 가구 구매 전 실측하세요.</p>
   <h3>치수 읽기</h3>
-  <p>외곽선은 벽 중심과 난간을 기준으로 합니다. 공간별 치수는 도면의 가로 × 세로 순서로, 주요 구간의 안쪽 길이를 약 50mm 단위로 표시합니다. 꺾인 공간은 가장 넓은 부분과 좁은 부분이 다릅니다.</p>
+  <p>외곽선은 벽 중심과 난간을 기준으로 합니다. 공간별 치수는 주요 구간의 안쪽 길이를 가로 × 세로 순서로 1cm 단위까지 반올림한 값입니다. 꺾인 공간은 가장 넓은 부분과 좁은 부분이 다릅니다.</p>
   <p>공간 면적은 도면에서 계산한 근삿값으로 붙박이장과 창가 턱을 포함합니다. 벽과 실외기 공간 등을 제외해 합계가 매물 면적과 다릅니다. 타일 무늬와 가구 예시는 크기 비교용입니다.</p>
   <h3>안방 매트리스</h3>
   <p>가구 예시를 켜면 안방이 확대됩니다. 퀸(Q)·슈퍼싱글(SS) 등의 조합 또는 개별 치수를 선택하세요. 두 장은 가드와 프레임 없이 붙여 놓습니다. 화살표는 머리 방향이며 매트리스는 오른쪽 아래부터 배치합니다.</p>
@@ -394,22 +396,36 @@ const icons = {
 function icon(id){return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[id]+'"/></svg>'}
 document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
 
-// All plan coordinates are estimated millimetres. x increases right, y down.
-// The schematic exterior encloses ~91 m² including walls and service ledges.
+// Source drawing -> estimated physical mm. Apply once at the boundary.
+// Furniture dimensions, measurements and camera coordinates stay in physical mm.
+const sxPlan=3800/3950, syPlan=2700/2600;
+const X=x=>Math.round(x*sxPlan), Y=y=>Math.round(y*syPlan);
+const project=([x,y])=>[X(x),Y(y)];
+const planWidth=X(12250),planHeight=Y(9400);
+const outline=[[0,2050],[2450,2050],[2450,0],[10350,0],[10350,2050],[12250,2050],
+  [12250,8650],[4450,8650],[3100,9400],[2520,8360],[0,3850]];
+$('outlineArea').textContent=(surface(outline)*sxPlan*syPlan).toFixed(2);
+const zone={left:X(8650),right:X(11625),top:Y(2650),bottom:Y(5850),
+  postX:X(10350),postY:Y(2910)-240,postR:240};
+const clearWidth=zone.right-zone.left,clearHeight=zone.bottom-zone.postY-zone.postR;
+const cm=n=>Math.round(n/10);
+$('bedBasis').textContent='욕실 벽에서 창가 턱까지 약 '+cm(clearWidth)+'cm, 원형 기둥 끝에서 아래 벽까지 약 '+cm(clearHeight)+'cm입니다. 창가 턱은 약 '+cm(X(12150)-zone.right)+'cm, 기둥 지름은 '+cm(zone.postR*2)+'cm로 가정했습니다.';
+const second={left:X(8200),right:X(12150),top:Y(5950),bottom:Y(8550),wardrobe:600,ledge:620};
+const secondFloor=second.right-second.left-second.wardrobe-second.ledge;
 // Room polygons follow the inside faces. Width and depth refer to the main spans.
 const rooms = [
   {id:'living',title:'거실 · 다이닝',icon:'sofa',w:3300,h:5950,finish:'tiles',at:[4560,4850],
    pts:[[2525,2625],[6250,2625],[6250,5950],[5900,5950],[5900,8575],[4450,8575],[4450,7300],[2950,7300],[2950,3750],[2525,3750]],
-   note:'TV 벽에서 맞은편 벽까지의 폭과 발코니 문에서 식사 공간 끝까지의 길이입니다. TV 선반은 약 350mm 돌출됩니다.'},
+   note:'TV 벽에서 맞은편 벽까지의 폭과 발코니 문에서 식사 공간 끝까지의 길이입니다. TV 선반은 약 34cm 돌출됩니다.'},
   {id:'kitchen',title:'주방',icon:'kitchen',w:2750,h:3550,finish:'tiles',at:[1870,4320],
    pts:[[75,3100],[2375,3100],[2375,3850],[2850,3850],[2850,6650],[1650,6650],[75,3830]],
-   note:'세탁기 쪽 창가를 포함합니다. 사선 벽 때문에 폭이 달라져요. 가장 넓은 구간은 약 2.75m, 입구 아래쪽은 약 1.2m입니다.'},
+   note:'세탁기 쪽 창가를 포함합니다. 사선 벽 때문에 폭이 달라져요. 가장 넓은 구간은 약 2.65m, 입구 아래쪽은 약 1.15m입니다.'},
   {id:'master',title:'안방',icon:'bed',w:3500,h:3200,finish:'wood',at:[10150,4350],
-   pts:[[6350,4250],[8650,4250],[8650,2625],[10425,2625],[10425,2125],[12175,2125],[12175,5850],[6350,5850]],
-   note:'치수는 침대가 놓이는 직사각형 구간입니다. 면적에는 옷장 앞 통로도 포함됩니다. 창가 턱과 원형 기둥을 고려하세요.'},
+   pts:[[6350,4250],[8650,4250],[8650,2650],[10425,2650],[10425,2125],[12150,2125],[12150,5850],[6350,5850]],
+   note:'창가 턱을 포함한 주요 구간입니다. 턱과 기둥을 피해 침대를 놓을 수 있는 공간은 약 '+cm(clearWidth)+' × '+cm(clearHeight)+'cm입니다. 면적에는 옷장 앞 통로도 포함됩니다.'},
   {id:'second',title:'작은방',icon:'single',w:3950,h:2600,finish:'wood',at:[10250,7350],
-   pts:[[8200,5950],[12175,5950],[12175,8575],[8200,8575]],
-   note:'붙박이장 깊이를 600mm, 창가 턱을 550mm로 가정하면 둘 사이의 바닥 길이는 약 2.8m입니다.'},
+   pts:[[8200,5950],[12150,5950],[12150,8550],[8200,8550]],
+   note:'퀸 매트리스를 기준으로 보정한 방입니다. 붙박이장 60cm와 창가 턱 62cm를 제외하면 둘 사이의 바닥은 약 '+cm(secondFloor)+' × 270cm입니다.'},
   {id:'bath',title:'공용 욕실',icon:'shower',w:2150,h:1600,finish:'wet',at:[7020,7750],
    pts:[[5950,7000],[8100,7000],[8100,8575],[5950,8575]],
    note:'복도에서 들어가는 욕실입니다. 세면대, 샤워 부스, 변기의 위치는 영상에 맞춰 표시했습니다.'},
@@ -424,8 +440,14 @@ const rooms = [
    note:'현관과 다이닝 사이에는 벽이 없습니다. 치수는 사선 출입문 앞의 직선 구간이며 수납장과 문이 열리는 공간을 확인하세요.'},
   {id:'hall',title:'복도',icon:'hall',w:2200,h:950,finish:'tiles',at:[6980,6460],
    pts:[[5900,5950],[8100,5950],[8100,6900],[5900,6900]],
-   note:'거실에서 작은방까지 이어집니다. 위쪽은 안방, 아래쪽은 공용 욕실이며 복도 폭은 약 950mm입니다.'}
+   note:'거실에서 작은방까지 이어집니다. 위쪽은 안방, 아래쪽은 공용 욕실이며 복도 폭은 약 99cm입니다.'}
 ];
+for(const r of rooms){
+  r.pts=r.pts.map(project);
+  r.at=project(r.at);
+  r.w=10*Math.round(r.w*sxPlan/10);
+  r.h=10*Math.round(r.h*syPlan/10);
+}
 const ns='http://www.w3.org/2000/svg';
 function svg(parent,tag,attrs={},label){
   const el=document.createElementNS(ns,tag);
@@ -444,6 +466,9 @@ function surface(points){
 }
 let unit='mm',selected=null,hovered=null,measuring=false,points=[];
 const plot=$('plot'),plan=$('plan'),structure=$('structure'),fixtures=$('fixtures'),patterns=$('patterns'),furniture=$('furnishing');
+// Static linework uses the original drafting grid. All interactive layers are 1:1.
+const drawingScale='scale('+sxPlan+' '+syPlan+')';
+for(const layer of [structure,fixtures,patterns])layer.setAttribute('transform',drawingScale);
 const format=n=>unit==='mm'?Math.round(n).toLocaleString('en-US'):(n/1000).toFixed(2);
 const size=r=>format(r.w)+' × '+format(r.h);
 const pressed=(el,on)=>el.setAttribute('aria-pressed',String(on));
@@ -500,15 +525,15 @@ function cabinet(x,y,w,h,n){
     line(fixtures,'M'+a+' '+b+'l'+dx+' '+dy+'m0 -'+dy+'l-'+dx+' '+dy,'#baae98',10);
   }
 }
-cabinet(8200,7000,600,1575,3);
+cabinet(8200,7000,second.wardrobe/sxPlan,1550,3);
 cabinet(6350,4750,630,1100,2);
 cabinet(6350,4250,1400,500,2);
 // Keep the entry joinery inside the angled exterior wall.
 line(fixtures,'M1710 6750H2850V7250H1990Z','#847d71',18,'#ede6d7');
 line(fixtures,'M1710 6750L2410 7250M1990 7250L2410 6750V7250L2850 6750M2410 6750L2850 7250','#aea18a',13);
-box(fixtures,11625,2125,550,3725,'#e4ceb0','#978870',22);
-box(fixtures,10425,2125,1200,500,'#e4ceb0','#978870',22);
-box(fixtures,11625,5950,550,2625,'#e4ceb0','#978870',22);
+box(fixtures,11625,2125,525,3725,'#e4ceb0','#978870',22);
+box(fixtures,10425,2125,1200,525,'#e4ceb0','#978870',22);
+box(fixtures,12150-second.ledge/sxPlan,5950,second.ledge/sxPlan,2600,'#e4ceb0','#978870',22);
 box(fixtures,2950,3850,350,1420,'#ebe0c9','#90856f',20,28);
 box(fixtures,3020,3930,75,1240,'#4b5652','#43504b',15,15);
 // Counter follows the diagonal wall, with the sink toward the laundry end.
@@ -566,6 +591,8 @@ wall('M2450 2500V3800H2900V5240M2900 6270V7300H2050M2900 6700H1600');
 wall('M6300 2550V5900H7000M7960 5900H12250M6300 4200H8600V3970M8600 3020V2550');
 wall('M5900 8650V6950H7090M7980 6950H8150V8650M8150 6950V6890M8150 5900V5990');
 wall('M0 3050H2450');
+// Bring the bedroom finish lines to the nominal inside spans of the source plan.
+line(structure,'M12150 2125H12175V8575H8200V8550H12150Z M8650 2625H10425V2650H8650Z','none',0,ink);
 function glass(x,y,len,angle=0,count=3,sliding=false){
   const g=group(structure,x,y,angle);
   box(g,0,-80,len,160,'#f5fcfb');
@@ -588,7 +615,8 @@ box(structure,8550,2980,100,1010,'#f6fcfa');
 line(structure,'M8550 2980V3560H8600V3980H8650V3450H8600V2980Z',edge,18,'white');
 line(structure,'M2450 2050V0H10350V2050M2510 2050V60H10290V2050','#53635f',28);
 for(let x=2480;x<=10350;x+=310)box(structure,x-13,-20,26,96,ink);
-circle(structure,10350,2670,240,ink);circle(structure,2120,3460,258,ink);
+circle($('columns'),zone.postX,zone.postY,zone.postR,ink);
+circle($('columns'),X(2120),Y(3460),258,ink);
 function door(x,y,len,angle,dir){
   const g=group(structure,x,y,angle);
   line(g,'M'+len+' 0A'+len+' '+len+' 0 0 '+(dir===1?1:0)+' 0 '+dir*len,'#748586',19);
@@ -602,10 +630,10 @@ line(structure,'M2890 5280V6210','#91a6a5',13,'none',{'stroke-dasharray':'60 40'
 const arrow=group(structure,2450,9460,-29);
 line(arrow,'M-505 0H160M-40 -135L160 0 -40 135','#1c7467',54);
 
-// Optional illustrative furniture. Distances remain in model units.
+// Example furniture is positioned in the corrected plan, with fixed product sizes.
 const linen='#fffdf7',fEdge='#a1927f';
 function bed(x,y,w,h){
-  const g=group(furniture,x,y);
+  const g=group(furniture,x,y,180);
   box(g,0,0,w,h,linen,fEdge,23,55);
   box(g,0,0,w,95,'#bba585',fEdge,20,33);
   for(const offset of [65,w/2+25])box(g,offset,145,w/2-90,380,'#f7f3e9',fEdge,19,65);
@@ -613,24 +641,26 @@ function bed(x,y,w,h){
   box(g,0,580,w,190,'#f7f5ef',fEdge,16,36);
   box(g,0,h-440,w,250,'#b1c9bd',fEdge,13,10);
 }
-bed(9370,6470,1500,2050);
-box(furniture,3420,3170,2190,2450,'#efe6d7','#c2b29d',19,24);
-for(let i=0;i<3;i++)box(furniture,5280,3250+740*i,890,735,'#c5d4cd','#789386',20,80);
-box(furniture,5980,3180,230,2390,'#d7e0db','#789386',20,76);
-for(const y of [3190,5390])box(furniture,5250,y,920,175,'#d7e0db','#789386',20,60);
-box(furniture,4060,3780,590,1180,linen,fEdge,20,292);
+bed(second.right-second.ledge-350,second.bottom,1520,1900);
+box(furniture,X(3420),Y(3170),2190,2450,'#efe6d7','#c2b29d',19,24);
+const sofa=group(furniture,X(6210)-6210,Y(3180)-3180);
+for(let i=0;i<3;i++)box(sofa,5280,3250+740*i,890,735,'#c5d4cd','#789386',20,80);
+box(sofa,5980,3180,230,2390,'#d7e0db','#789386',20,76);
+for(const y of [3190,5390])box(sofa,5250,y,920,175,'#d7e0db','#789386',20,60);
+box(furniture,X(4060),Y(3780),590,1180,linen,fEdge,20,292);
+const dining=group(furniture,X(4130)-4130,Y(7300)-7300);
 for(const y of [6880,7490]){
-  for(const x of [3100,4650])box(furniture,x,y,500,480,'#f5ebda',fEdge,18,120);
+  for(const x of [3100,4650])box(dining,x,y,500,480,'#f5ebda',fEdge,18,120);
 }
-box(furniture,3730,6640,800,1330,'#e7d2b1',fEdge,22,94);
-plant(furniture,3500,3040,235);
+box(dining,3730,6640,800,1330,'#e7d2b1',fEdge,22,94);
+plant(furniture,X(3500),Y(3040),235);
 function labels(){
   $('labels').replaceChildren();
   const demo=furniture.style.display!=='none';
   for(const r of rooms){
     if(demo&&r.id==='master'&&model)continue;
     const demoLabel={living:[4420,6060],master:[10110,3230],second:[10200,6200],entry:[3110,8230]};
-    const [x,y]=demo&&demoLabel[r.id]?demoLabel[r.id]:r.at;
+    const [x,y]=demo&&demoLabel[r.id]?project(demoLabel[r.id]):r.at;
     const g=group($('labels'),x,y);
     if(selected===r)g.setAttribute('class','active');
     const compact=demo||['bath','ensuite','hall','entry','kitchen'].includes(r.id);
@@ -644,19 +674,27 @@ function labels(){
     svg(g,'text',{y:compact?98:-32,class:'name'},r.title);
     if(!compact)svg(g,'text',{y:280,class:'size'},size(r));
   }
-  const ledge=group($('labels'),1210,2570);
+  const ledge=group($('labels'),X(1210),Y(2570));
   svg(ledge,'text',{y:50,class:'size'},'실외기');
 }
 function dim(x,y,segments,angle=0,overall=false){
-  const g=group($('dimensions'),x,y,angle);
-  const end=segments.reduce((sum,n)=>sum+n,0);
+  const g=group($('dimensions'),X(x),Y(y),angle);
+  // Subtract projected endpoints so adjacent dimension chains close after rounding.
+  let cursor=angle?y:x;
+  const axis=angle?Y:X;
+  const spans=segments.map(n=>{
+    const start=axis(cursor);
+    cursor+=angle?-n:n;
+    return Math.abs(axis(cursor)-start);
+  });
+  const end=spans.reduce((sum,n)=>sum+n,0);
   line(g,'M0 0H'+end,'#758886',overall?21:14);
   let pos=0;
   function tick(){
     line(g,'M'+pos+' -130v260m-62 -58l124 -144','#768986',16);
   }
   tick();
-  for(const n of segments){
+  for(const n of spans){
     svg(g,'text',{x:pos+n/2,y:-92,class:overall?'overall':''},format(n));
     pos+=n;tick();
   }
@@ -671,10 +709,11 @@ function dimensions(){
   dim(-990,9400,[9400],-90,true);
   dim(12970,8650,[2750,3350,2550],-90);
   // First tick corresponds to the bedroom facade, upper one to the railing.
+  const guides=svg($('dimensions'),'g',{transform:drawingScale});
   for(const [x,top] of [[0,2050],[2450,0],[10350,0],[12250,2050]]){
-    line($('dimensions'),'M'+x+' -580V'+(top-100),'#a8b7b2',13);
+    line(guides,'M'+x+' -580V'+(top-100),'#a8b7b2',13);
   }
-  line($('dimensions'),'M0 4000V10100M2450 8560V9340M4450 8810V9390M5900 8810V9390M8150 8810V9390M12250 8780V10100M12390 8650H13100M12390 5900H13100M10470 0H13100M12390 2550H13100M-1100 0H-120M-590 2550H-120M-590 8650H-120M-1100 9400H-100','#9baea8',13);
+  line(guides,'M0 4000V10100M2450 8560V9340M4450 8810V9390M5900 8810V9390M8150 8810V9390M12250 8780V10100M12390 8650H13100M12390 5900H13100M10470 0H13100M12390 2550H13100M-1100 0H-120M-590 2550H-120M-590 8650H-120M-1100 9400H-100','#9baea8',13);
 }
 function setUnit(next){
   unit=next;
@@ -686,13 +725,14 @@ function setUnit(next){
   showDetail();labels();dimensions();renderView();
 }
 // Camera and measurement coordinates share the same affine transform.
-let width,height,base,zoom=1,center=[6125,4550],printing=false;
+const planCenter=()=>project([6125,4550]);
+let width,height,base,zoom=1,center=planCenter(),printing=false;
 const scale=()=>base*zoom;
 const toScreen=([x,y])=>[(x-center[0])*scale()+width/2,(y-center[1])*scale()+height/2];
 const toWorld=([x,y])=>[(x-width/2)/scale()+center[0],(y-height/2)/scale()+center[1]];
 function renderView(){
   const k=scale();
-  center[0]=Math.max(-600,Math.min(12850,center[0]));center[1]=Math.max(-400,Math.min(9700,center[1]));
+  center[0]=Math.max(-600,Math.min(planWidth+600,center[0]));center[1]=Math.max(-400,Math.min(planHeight+300,center[1]));
   const [x,y]=toScreen([0,0]);
   plan.setAttribute('transform','translate('+x+' '+y+') scale('+k+')');
   $('percent').textContent=Math.round(zoom*100)+'%';
@@ -711,12 +751,12 @@ function layout(){
   if(printing){width=14800;height=11800;base=1}
   else{
     width=plot.clientWidth;height=plot.clientHeight;
-    base=Math.min((width-15)/14550,(height-(width<600?87:93))/11650);
+    base=Math.min((width-15)/X(14550),(height-(width<600?87:93))/Y(11650));
   }
   plot.setAttribute('viewBox','0 0 '+width+' '+height);
   renderView();
 }
-function fit(){zoom=1;center=[6125,4550];renderView()}
+function fit(){zoom=1;center=planCenter();renderView()}
 function zoomAt(next,p=[width/2,height/2],anchor=toWorld(p)){
   zoom=Math.min(6,Math.max(.7,next));
   center=[anchor[0]-(p[0]-width/2)/scale(),anchor[1]-(p[1]-height/2)/scale()];
@@ -851,7 +891,6 @@ function toggle(btn,layer){
 $('dims').onclick=()=>{toggle($('dims'),$('dimensions'));renderView()};
 // Bare mattresses, millimetres. Dimensions in the room model include no frame.
 // Main rectangle runs from the bathroom face to the inside edge of the window seat.
-const zone={left:8650,right:11625,top:2625,bottom:5850,postX:10350,postY:2670,postR:240};
 const sizes={
   sg:{S:[910,1900],SS:[1070,1900],Q:[1520,1900],K:[1830,1900]},
   kr:{S:[1000,2000],SS:[1100,2000],Q:[1500,2000],K:[1600,2000]}
@@ -1011,8 +1050,8 @@ function shiftPair(dx,dy){
   offset=[offset[0]+dx,offset[1]+dy];refreshBed();
 }
 function focusMaster(){
-  center=[9460,4225];
-  zoom=Math.min(4.8,(width-32)/7100/base,(height-112)/4920/base);
+  center=project([9460,4225]);
+  zoom=Math.min(4.8,(width-32)/X(7100)/base,(height-112)/Y(4920)/base);
   renderView();
 }
 function showFurniture(on){
@@ -1042,7 +1081,7 @@ let prior;
 window.addEventListener('beforeprint',()=>{
   if(printing)return;
   prior={zoom,center,dim:$('dimensions').style.display};
-  printing=true;zoom=1;center=[6125,4550];
+  printing=true;zoom=1;center=planCenter();
   $('dimensions').style.display='';
   $('printNote').textContent='단위 '+unit+' · 공간별 가로 × 세로는 주요 구간의 추정 안쪽 치수입니다. 외곽선은 벽 중심과 난간 기준입니다. 실측 후 사용하세요.'+(activeBeds&&model?' 안방 매트리스 '+model.pads.map(p=>p.w+'×'+p.h).join(' + ')+' mm · 머리 방향 '+heads[head]+' · '+$('fitMsg').textContent:'');
   layout();
@@ -1053,7 +1092,9 @@ window.addEventListener('afterprint',()=>{
 });
 layout();selectRoom(null);setUnit(unit);
 new ResizeObserver(layout).observe(plot);
-const studioKey='interlace.furniture.v1';
+// Keep the original storage untouched. Migrate only the centres, never the sizes.
+const legacyKey='interlace.furniture.v1',studioKey='interlace.furniture.v2';
+const storedLayout=()=>localStorage.getItem(studioKey)??localStorage.getItem(legacyKey);
 const types=['소파','침대','책상','식탁','의자','책장','옷장','서랍장','테이블','러그','기타'];
 const catalogue={'00522047':['BILLY',80,28],'10449909':['LACK',55,55],'70431534':['LACK',55,55],'20351884':['KALLAX',76.5,39]};
 Object.assign(catalogue,{
@@ -1114,14 +1155,16 @@ function linkChanged(editing=false){
 }
 $('productUrl').oninput=()=>linkChanged();
 $('specs').oninput=()=>fillSpecs(readSpec($('specs').value));
-function encodeRoom(){return JSON.stringify({version:1,items})}
+function encodeRoom(){return JSON.stringify({version:2,items})}
 function decodeRoom(raw){
   const data=JSON.parse(raw);
   const valid=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
-  if(data?.version!==1||!Array.isArray(data.items)||data.items.length>200)throw Error();
+  if(![1,2].includes(data?.version)||!Array.isArray(data.items)||data.items.length>200)throw Error();
+  const legacy=data.version===1;
   return data.items.map(({kind,name,url,w,d,x,y,r})=>{
     if(!types.includes(kind)||typeof name!=='string'||name.length>32||typeof url!=='string'||(url&&!productLink(url))||
-       !valid(w,10,12000)||!valid(d,10,12000)||!valid(x,0,12250)||!valid(y,0,9400)||![0,90,180,270].includes(r))throw Error();
+       !valid(w,10,12000)||!valid(d,10,12000)||!valid(x,0,legacy?12250:planWidth)||!valid(y,0,legacy?9400:planHeight)||![0,90,180,270].includes(r))throw Error();
+    if(legacy)[x,y]=project([x,y]);
     return {kind,name,url:productLink(url)?.url||'',w,d,x,y,r};
   });
 }
@@ -1176,7 +1219,7 @@ function rememberRoom(raw=encodeRoom()){
 }
 function commitRoom(i){saveRoom();choosePiece(i)}
 function movePiece(a,x,y){
-  a.x=constrain(Math.round(x),0,12250);a.y=constrain(Math.round(y),0,9400);
+  a.x=constrain(Math.round(x),0,planWidth);a.y=constrain(Math.round(y),0,planHeight);
 }
 function insertPiece(a){
   if(items.length>=200){$('saveState').textContent='가구는 최대 200개까지 배치할 수 있어요.';return}
@@ -1206,8 +1249,9 @@ $('roomFile').onchange=async e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
   try{
     if(file.size>1000000)throw Error();
-    const incoming=decodeRoom(await file.text());
+    const raw=await file.text(),incoming=decodeRoom(raw);
     if(items.length&&!confirm('현재 배치를 파일의 배치로 교체할까요?'))return;
+    $('adjustedLayout').hidden=JSON.parse(raw).version!==1;
     rememberRoom();items=incoming;commitRoom(-1);fit();
   }catch{$('saveState').textContent='파일을 읽지 못했어요. 이 도면에서 저장한 JSON 파일을 선택하세요.'}
 };
@@ -1235,10 +1279,10 @@ async function makeLink(raw){
   }
   if(bytes.length>24000)throw Error();
   const data=btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
-  return location.origin+location.pathname+'?v=share1#room=1'+format+data;
+  return location.origin+location.pathname+'?v=queen2#room=2'+format+data;
 }
 async function parseLink(hash){
-  if(hash.length>32008||!/^#room=1[uz][A-Za-z0-9_-]+$/.test(hash))throw Error();
+  if(hash.length>32008||!/^#room=[12][uz][A-Za-z0-9_-]+$/.test(hash))throw Error();
   const bytes=Uint8Array.from(atob(hash.slice(8).replaceAll('-','+').replaceAll('_','/')),s=>s.charCodeAt(0));
   let data=bytes;
   if(hash[7]==='z'){
@@ -1258,7 +1302,7 @@ async function parseLink(hash){
     const [kind,name,w,d,x,y,r,url]=row;
     return {kind,name,w,d,x,y,r,url};
   });
-  return decodeRoom(JSON.stringify({version:1,items:list}));
+  return decodeRoom(JSON.stringify({version:Number(hash[6]),items:list}));
 }
 async function prepareShare(){
   const rev=++shareRevision;
@@ -1292,7 +1336,7 @@ function leavePreview(){
 }
 $('keepShared').onclick=()=>{
   try{
-    const existing=localStorage.getItem(studioKey);
+    const existing=storedLayout();
     if(existing&&decodeRoom(existing).length&&!confirm('이 브라우저에 저장된 기존 배치를 현재 배치로 교체할까요?'))return;
     localStorage.setItem(studioKey,encodeRoom());
     leavePreview();$('saveState').textContent='내 배치로 저장했어요. 이후 변경은 자동 저장됩니다.';
@@ -1308,13 +1352,20 @@ async function loadLayout(){
     const main=document.querySelector('main');main.inert=true;
     try{
       items=await parseLink(location.hash);
+      $('adjustedLayout').hidden=!location.hash.startsWith('#room=1');
       preview=true;$('sharedPanel').hidden=false;
       $('saveState').textContent='공유 배치 · 수정해도 내 배치에 자동 저장되지 않아요.';
       studioMode(true);return;
     }catch{invalid=true}
     finally{main.inert=false}
   }
-  try{const raw=localStorage.getItem(studioKey);if(raw)items=decodeRoom(raw)}
+  try{
+    const raw=storedLayout();
+    if(raw){
+      items=decodeRoom(raw);
+      $('adjustedLayout').hidden=JSON.parse(raw).version!==1;
+    }
+  }
   catch{$('saveState').textContent='저장된 배치를 불러오지 못했어요. 파일 저장을 이용하세요.'}
   if(invalid)$('saveState').textContent='공유 링크를 열 수 없어 내 배치를 표시합니다. 전체 링크를 확인해 주세요.';
   if(items.length||invalid)studioMode(true);
