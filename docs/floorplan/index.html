@@ -31,10 +31,10 @@ main{height:calc(100vh - 76px);height:calc(100dvh - 76px);display:grid;grid-temp
 .sel{fill:#2dba9d;fill-opacity:.18;stroke:#108272;stroke-width:35;pointer-events:none}
 #labels,#dimensions,#fixtures,#structure,#furnishing,#patterns,#focusLayer,#measureLayer{pointer-events:none}
 #labels text,#dimensions text,#measureLayer text{letter-spacing:-.015em;font-weight:600;text-anchor:middle}
-.name{font-size:292px;fill:#1e3237;font-weight:700!important;paint-order:stroke;stroke:#ffffffab;stroke-width:35;stroke-linejoin:round}
-.size{font-size:218px;fill:#405659;paint-order:stroke;stroke:#ffffffbd;stroke-width:38;stroke-linejoin:round}
+.name{font-size:310px;fill:#1e3237;font-weight:700!important;paint-order:stroke;stroke:#ffffffab;stroke-width:35;stroke-linejoin:round}
+.size{font-size:235px;fill:#405659;paint-order:stroke;stroke:#ffffffbd;stroke-width:38;stroke-linejoin:round}
 #labels .active text{fill:#00574b}
-#dimensions text{font-size:217px;fill:#465b5d;paint-order:stroke;stroke-width:73;stroke:#f6f8f7}
+#dimensions text{font-size:237px;fill:#465b5d;paint-order:stroke;stroke-width:73;stroke:#f6f8f7}
 #dimensions .overall{font-size:245px;fill:#244444;font-weight:700}
 .floating{background:white;border:1px solid #dbe3e0;box-shadow:var(--shadow);border-radius:12px;display:flex;padding:5px;align-items:center;gap:3px;position:absolute}
 .tools{top:20px;left:22px}
@@ -102,7 +102,7 @@ dialog button{width:34px;height:34px}
  .subtitle,.action span{display:none}.action{height:36px;width:36px;padding:0}
  .tools button{height:35px;font-size:12px;gap:5px;padding:0 9px}.tools{gap:1px}.tools .ico{width:16px;height:16px}.rule{margin:0 2px}
  .zoom button{height:30px;width:31px}.zoom{padding:3px}.facts{gap:9px}.facts span{gap:4px}
- .name{font-size:365px}.size{font-size:277px}#dimensions text{font-size:295px}#dimensions .overall{font-size:300px}
+ .name{font-size:378px}.size{font-size:290px}#dimensions text{font-size:295px}#dimensions .overall{font-size:300px}
  #prompt{font-size:12px;top:67px;min-height:31px;padding:6px 10px}
 }
 @media(max-width:370px){.tools button{padding:0 6px}.facts{flex-direction:column;gap:4px}.summary{padding:15px}.facts .ico{width:16px}}
@@ -157,7 +157,7 @@ dialog button{width:34px;height:34px}
       <button data-icon="ruler" class="mode" id="measure" aria-pressed="false">거리 측정</button>
       <i class="rule"></i>
       <button data-icon="dim" id="dims" aria-pressed="true">치수선</button>
-      <button data-icon="sofa" id="furniture" aria-pressed="false" title="가상의 가구 배치 예시">가구 예시</button>
+      <button data-icon="sofa" id="furniture" aria-pressed="false" title="크기 비교용 가구 배치 예시">가구 예시</button>
     </div>
     <div id="prompt" hidden><span id="msg" role="status"></span><button id="clear" aria-label="측정 지우기" data-icon="undo" hidden></button></div>
     <svg id="ruler" height="28" width="150" aria-hidden="true"></svg>
@@ -331,7 +331,9 @@ function cabinet(x,y,w,h,n){
 cabinet(8200,7000,600,1575,3);
 cabinet(6350,4750,630,1100,2);
 cabinet(6350,4250,1400,500,2);
-cabinet(1660,6750,1190,550,2);
+// Keep the entry joinery inside the angled exterior wall.
+line(fixtures,'M1710 6750H2850V7250H1990Z','#847d71',18,'#ede6d7');
+line(fixtures,'M1710 6750L2410 7250M1990 7250L2410 6750V7250L2850 6750M2410 6750L2850 7250','#aea18a',13);
 box(fixtures,11625,2125,550,3725,'#e4ceb0','#978870',22);
 box(fixtures,10425,2125,1200,500,'#e4ceb0','#978870',22);
 box(fixtures,11625,5950,550,2625,'#e4ceb0','#978870',22);
@@ -425,7 +427,7 @@ door(7930,6950,790,180,-1);
 door(3100,9400,1110,-119,1);
 line(structure,'M2890 5280V6210','#91a6a5',13,'none',{'stroke-dasharray':'60 40'});
 // Direction of entry
-const arrow=group(structure,2160,9240,-29);
+const arrow=group(structure,2450,9460,-29);
 line(arrow,'M-505 0H160M-40 -135L160 0 -40 135','#1c7467',54);
 
 // Optional illustrative furniture. Distances remain in model units.
@@ -454,15 +456,16 @@ function labels(){
   $('labels').replaceChildren();
   const demo=furniture.style.display!=='none';
   for(const r of rooms){
-    const [x,y]=demo&&r.id==='living'?[4480,5870]:r.at;
+    const demoLabel={living:[4420,6060],master:[10110,3230],second:[10200,6200],entry:[3110,8230]};
+    const [x,y]=demo&&demoLabel[r.id]?demoLabel[r.id]:r.at;
     const g=group($('labels'),x,y);
     if(selected===r)g.setAttribute('class','active');
-    const compact=['bath','ensuite','hall','entry','kitchen'].includes(r.id);
+    const compact=demo||['bath','ensuite','hall','entry','kitchen'].includes(r.id);
     const small=['bath','ensuite','entry','hall'].includes(r.id);
     if(small)g.setAttribute('transform',g.getAttribute('transform')+' scale(.84)');
-    if(compact||demo){
-      const w=compact?(r.title.length>3?1810:1140):2840;
-      const h=compact?488:830;
+    if(compact){
+      const w=r.id==='living'?2670:(r.title.length>3?1890:1210);
+      const h=470;
       box(g,-w/2,-h/2,w,h,selected===r?'#d4f3e8':'#fffffff0','none',0,90);
     }
     svg(g,'text',{y:compact?98:-32,class:'name'},r.title);
@@ -491,13 +494,14 @@ function dimensions(){
   dim(0,9240,[2450]);
   dim(4450,9240,[1450,2250,4100]);
   dim(0,10000,[12250],0,true);
-  dim(-520,8650,[6100,2550],-90);
+  dim(-465,8650,[6100,2550],-90);
+  dim(-990,9400,[9400],-90,true);
   dim(12970,8650,[2750,3350,2550],-90);
   // First tick corresponds to the bedroom facade, upper one to the railing.
   for(const [x,top] of [[0,2050],[2450,0],[10350,0],[12250,2050]]){
     line($('dimensions'),'M'+x+' -580V'+(top-100),'#a8b7b2',13);
   }
-  line($('dimensions'),'M0 4000V10100M2450 8560V9340M4450 8810V9390M5900 8810V9390M8150 8810V9390M12250 8780V10100M12390 8650H13100M12390 5900H13100M10470 0H13100M12390 2550H13100M-650 0H-120M-650 2550H-120M-650 8650H-120','#9baea8',13);
+  line($('dimensions'),'M0 4000V10100M2450 8560V9340M4450 8810V9390M5900 8810V9390M8150 8810V9390M12250 8780V10100M12390 8650H13100M12390 5900H13100M10470 0H13100M12390 2550H13100M-1100 0H-120M-590 2550H-120M-590 8650H-120M-1100 9400H-100','#9baea8',13);
 }
 function setUnit(next){
   unit=next;
@@ -506,7 +510,7 @@ function setUnit(next){
     q.btn.querySelector('.nums').textContent=size(q);
     q.floor.setAttribute('aria-label',q.title+' 약 '+size(q)+' '+unit);
   }
-  showDetail();labels();dimensions();drawMeasure();
+  showDetail();labels();dimensions();renderView();
 }
 // Camera and measurement coordinates share the same affine transform.
 let width,height,base,zoom=1,center=[6125,4550],printing=false;
@@ -525,6 +529,9 @@ function renderView(){
   const len=n*k;
   box(ruler,1,20,len,5,'white',ink,1);box(ruler,1,20,len/2,5,ink);
   for(const [tx,label] of [[1,0],[len,n/1000+' m']])svg(ruler,'text',{x:tx,y:14,fill:ink,'font-size':12,'font-weight':600,'text-anchor':tx===1?'start':'end'},label);
+  if($('dimensions').style.display!=='none'){
+    svg(ruler,'text',{x:1,y:-6,fill:'#495f5e','font-size':12,'font-weight':600,'text-anchor':'start'},'단위 '+unit);
+  }
   drawMeasure();
 }
 function layout(){
@@ -647,7 +654,7 @@ function toggle(btn,layer){
   const on=layer.style.display==='none';
   layer.style.display=on?'':'none';pressed(btn,on);
 }
-$('dims').onclick=()=>toggle($('dims'),$('dimensions'));
+$('dims').onclick=()=>{toggle($('dims'),$('dimensions'));renderView()};
 $('furniture').onclick=()=>{toggle($('furniture'),furniture);labels()};
 $('print').onclick=()=>window.print();
 let prior;
