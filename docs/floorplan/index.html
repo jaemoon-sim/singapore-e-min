@@ -120,6 +120,67 @@ dialog button{width:34px;height:34px}
  #roomList{display:grid;grid-template-columns:1fr 1fr;column-gap:8mm}#roomList button{min-height:8mm;background:none}
  .facts{flex-direction:row;padding:0}.facts span,.eyebrow,.area small{font-size:10pt}
 }
+/* Mattress planning */
+#planner{padding:20px 20px 17px;border-bottom:1px solid var(--line);font-size:13px;flex-shrink:0}
+#planner h2,.bedRow,.bedChoice label{display:flex;align-items:center;gap:6px}
+#planner h2{font-size:17px}.bedTop{margin-bottom:15px}
+#planner .ico{color:#206a60;width:18px;height:18px}
+.bedTop button{font-size:12px;font-weight:600;padding:6px;color:var(--green);background:#eef6f3}
+.bedTop button:hover,.nudge button:hover{background:#dbece8}
+#planner .switch button{padding:0 10px;width:auto;height:27px}
+#combos,#heads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:9px 0 13px}
+#combos button,#heads button,.nudge button{border:1px solid #d7e2de;font-weight:600;font-size:12px;min-height:33px}
+#planner #combos [aria-pressed=true],#planner #heads [aria-pressed=true]{border-color:#408b7f;color:#075547}
+#heads button{flex-direction:column;gap:2px;padding:5px 0 7px}
+#heads span{font-size:19px;line-height:1.1}
+.bedding{display:grid;grid-template-columns:1fr 30px 1fr;gap:5px;align-items:center;margin:10px 0 16px}
+.bedChoice{min-width:0}
+.bedChoice label{font-weight:600;font-size:12px;margin-bottom:6px}
+.bedChoice i{background:#1e7065;color:white;border-radius:5px;font:600 11px/18px Arial;text-align:center;width:18px}
+.bedChoice:last-child i{background:#546f9f}
+.bedChoice small,#headHint,.nudge span{font-size:12px;color:#556d6b}
+.bedChoice small{display:block;margin-top:5px}
+.bedChoice select,.bedChoice input{color:var(--ink);background:white;box-sizing:border-box;height:37px;min-width:0;width:100%;border:1px solid #cddcd7;border-radius:7px;padding:0 5px;font:inherit;letter-spacing:-.02em}
+.bedChoice input{padding:0 1px;text-align:center;appearance:textfield;font-size:13px}
+.bedChoice input::-webkit-inner-spin-button,.bedChoice input::-webkit-outer-spin-button{appearance:none;margin:0}
+.bedChoice input:invalid{border-color:#b6421a;background:#fff5ed}
+.handSize{display:flex;align-items:center;gap:2px;color:var(--muted)}
+#swap{height:36px;width:30px;border:1px solid var(--line)}
+#fitCard{background:#edf7f4;padding:13px 14px 11px;border-radius:11px;color:#255952}
+#fitCard[data-level="caution"]{background:#fff6e8;color:#854911}
+#fitCard[data-level="conflict"]{background:#fff0ec;color:#a63727}
+#totalBed{font-size:17px;letter-spacing:-.03em}
+#gaps{display:grid;grid-template-columns:repeat(3,1fr);margin-top:10px;padding:10px 0 0;border-top:1px solid #19373321;text-align:center}
+#gaps span{font-size:12px}#gaps span+span{border-left:1px solid #19373321}
+#gaps b{display:block;font-size:16px;margin-top:4px}
+#fitMsg{margin-top:10px;font-size:12px;font-weight:600;line-height:1.55}
+#planner .error{font-size:12px;color:#97301a;margin:-4px 0 12px;line-height:1.6}
+.nudge{margin-top:14px;gap:4px}.nudge button{width:33px;font-size:17px}.nudge b{font-size:12px}
+#planner .guide,#planner details p{font-size:12px;line-height:1.6;color:#607572;margin-top:10px}
+#planner summary{font-size:12px;color:var(--green);cursor:pointer;font-weight:600;margin-top:10px}
+#sleepLayer{pointer-events:none}
+#sleepLayer .pad{pointer-events:all;cursor:grab}
+#plot.dragging #sleepLayer .pad{cursor:grabbing}
+#plot.measuring #sleepLayer .pad{pointer-events:none}
+#sleepLayer text{font-family:inherit;text-anchor:middle;font-weight:700;pointer-events:none}
+@media(max-height:760px) and (min-width:901px){
+ #planner{padding:13px 16px}.bedTop{margin-bottom:9px}
+ #combos,#heads,.bedding{margin:7px 0 10px}#fitCard{padding:10px 11px}
+}
+@media(max-width:900px){
+ #planner{order:-2;padding:13px 16px}.bedTop{margin-bottom:8px}
+ #planner .switch button{height:30px}#combos button,.nudge button{min-height:36px}
+ .nudge button{width:36px}.bedChoice select,.bedChoice input{font-size:16px}
+ #combos,#heads,.bedding{margin:8px 0 11px}
+ body.planning .workspace{height:clamp(315px,44dvh,530px);position:sticky;top:0;z-index:1;flex-shrink:0}
+}
+@media(max-width:370px){
+ #planner{padding:11px}.nudge button{width:31px}.bedChoice input{font-size:14px}
+ #planner .switch button{padding:0 7px}
+}
+@media print{
+ #planner{display:none!important}body.planning .workspace{position:static;height:auto}
+}
 </style>
 </head>
 <body>
@@ -149,7 +210,7 @@ dialog button{width:34px;height:34px}
       </defs>
       <g id="plan">
         <g id="floors"></g><g id="patterns"></g><g id="focusLayer"></g><g id="furnishing" style="display:none"></g>
-        <g id="fixtures"></g><g id="structure"></g><g id="labels"></g><g id="dimensions"></g><g id="measureLayer"></g>
+        <g id="fixtures"></g><g id="structure"></g><g id="sleepLayer"></g><g id="labels"></g><g id="dimensions"></g><g id="measureLayer"></g>
       </g>
     </svg>
     <div class="floating tools" role="group" aria-label="도면 도구">
@@ -157,7 +218,7 @@ dialog button{width:34px;height:34px}
       <button data-icon="ruler" class="mode" id="measure" aria-pressed="false">거리 측정</button>
       <i class="rule"></i>
       <button data-icon="dim" id="dims" aria-pressed="true">치수선</button>
-      <button data-icon="sofa" id="furniture" aria-pressed="false" title="크기 비교용 가구 배치 예시">가구 예시</button>
+      <button data-icon="sofa" id="furniture" aria-pressed="false" title="안방 매트리스 조합과 방향 설정">가구 예시</button>
     </div>
     <div id="prompt" hidden><span id="msg" role="status"></span><button id="clear" aria-label="측정 지우기" data-icon="undo" hidden></button></div>
     <svg id="ruler" height="28" width="150" aria-hidden="true"></svg>
@@ -169,6 +230,59 @@ dialog button{width:34px;height:34px}
     </div>
   </section>
   <aside aria-label="공간 정보">
+    <section id="planner" hidden aria-label="안방 매트리스 배치">
+      <div class="bedRow bedTop"><h2 data-icon="bed">안방 매트리스</h2>
+        <button id="roomZoom" class="push" data-icon="fit">안방 보기</button>
+        <button id="resetBed" data-icon="undo" title="기본 조합으로 초기화" aria-label="기본 조합으로 초기화"></button>
+      </div>
+      <div class="bedRow"><b>규격</b>
+        <div class="switch push" role="group" aria-label="매트리스 규격">
+          <button id="sg" aria-pressed="true">싱가포르</button><button id="kr" aria-pressed="false">한국</button><button id="custom" aria-pressed="false">직접 입력</button>
+        </div>
+      </div>
+      <div id="combos" role="group" aria-label="빠른 조합">
+        <button data-pair="Q,SS">Q + SS</button><button data-pair="K,SS">K + SS</button>
+        <button data-pair="K,S">K + S</button><button data-pair="Q,Q">Q + Q</button>
+      </div>
+      <div class="bedding" id="beds">
+        <div class="bedChoice">
+          <label for="sizeA"><i>A</i>매트리스</label>
+          <select id="sizeA" aria-label="매트리스 A 크기"></select>
+          <div class="handSize" hidden><input id="aw" aria-label="A 폭 mm" type="number" inputmode="numeric" min="600" max="2200" step="1">×<input id="ah" aria-label="A 길이 mm" type="number" inputmode="numeric" min="1500" max="2400" step="1"></div>
+          <small id="desA"></small>
+        </div>
+        <button id="swap" aria-label="두 매트리스 자리 바꾸기" title="자리 바꾸기" data-icon="swap"></button>
+        <div class="bedChoice">
+          <label for="sizeB"><i>B</i>매트리스</label>
+          <select id="sizeB" aria-label="매트리스 B 크기"></select>
+          <div class="handSize" hidden><input id="bw" aria-label="B 폭 mm" type="number" inputmode="numeric" min="600" max="2200" step="1">×<input id="bh" aria-label="B 길이 mm" type="number" inputmode="numeric" min="1500" max="2400" step="1"></div>
+          <small id="desB"></small>
+        </div>
+      </div>
+      <p class="error" role="alert" id="bedError" hidden></p>
+      <div class="bedRow"><b>머리 방향</b><span class="push" id="headHint">베개 위치 기준</span></div>
+      <div id="heads" role="group" aria-label="머리 방향">
+        <button data-head="up"><span>↑</span>발코니</button><button data-head="right"><span>→</span>창가</button>
+        <button data-head="down"><span>↓</span>아래 벽</button><button data-head="left"><span>←</span>욕실</button>
+      </div>
+      <div id="fitCard" role="status" aria-live="polite">
+        <div class="bedRow"><span>전체 폭 × 길이</span><strong class="push" id="totalBed"></strong></div>
+        <div id="gaps"><span>욕실 쪽<b id="bathGap"></b></span><span>기둥<b id="postGap"></b></span><span>발코니 쪽<b id="glassGap"></b></span></div>
+        <div id="fitMsg"></div>
+      </div>
+      <div class="bedRow nudge"><b>위치 조정</b><span>5cm</span>
+        <button class="push" data-move="-1,0" aria-label="왼쪽으로 5cm">←</button><button data-move="0,-1" aria-label="위로 5cm">↑</button>
+        <button data-move="0,1" aria-label="아래로 5cm">↓</button><button data-move="1,0" aria-label="오른쪽으로 5cm">→</button>
+        <button id="align" title="오른쪽 아래에 맞추기" aria-label="오른쪽 아래 정렬">↘</button>
+      </div>
+      <p class="guide">도면에서 두 장을 함께 끌어 옮길 수 있어요. 치수는 프레임·가드를 제외한 mm 기준입니다. 방과 간격은 추정치이므로 구매 전 실측하세요.</p>
+      <details><summary>치수와 간격을 계산한 방법</summary>
+        <p>분양 자료의 외곽 비율을 매물 면적 91㎡에 맞춘 뒤 영상으로 기둥과 창가 턱의 위치를 확인했습니다. 도면에서 다시 계산한 외곽 면적은 약 91.3㎡입니다.</p>
+        <p>안방의 욕실 벽부터 오른쪽 창가 턱까지 약 2,975mm, 기둥 아래쪽부터 아래 벽까지 약 2,940mm입니다. 창가 턱 깊이는 550mm, 기둥 지름은 480mm로 가정했습니다.</p>
+        <p>간격은 각 매트리스에서 욕실 벽선과 발코니 문까지의 가로·세로 여유, 원형 기둥까지의 최단거리입니다. 음수는 겹친 길이입니다. 동선과 문 사용 가능 여부는 별도로 확인하세요.</p>
+        <p>두 장의 머리선을 맞추고 긴 쪽을 전체 길이로 씁니다. 한국 킹은 폭 1,600mm 예시입니다. 제품 치수가 다르면 직접 입력하세요.</p>
+      </details>
+    </section>
     <div class="summary">
       <div class="eyebrow">매물 표기 면적 <span class="tag">추정 도면</span></div>
       <div class="area"><b>91<span>㎡</span></b><small>980 ft²</small></div>
@@ -195,6 +309,8 @@ dialog button{width:34px;height:34px}
   <h3>치수 읽기</h3>
   <p>외곽선은 벽 중심과 난간을 기준으로 합니다. 공간별 치수는 도면의 가로 × 세로 순서로, 주요 구간의 안쪽 길이를 약 50mm 단위로 표시합니다. 꺾인 공간은 가장 넓은 부분과 좁은 부분이 다릅니다.</p>
   <p>공간 면적은 도면에서 계산한 근삿값으로 붙박이장과 창가 턱을 포함합니다. 벽과 실외기 공간 등을 제외해 합계가 매물 면적과 다릅니다. 타일 무늬와 가구 예시는 크기 비교용입니다.</p>
+  <h3>안방 매트리스</h3>
+  <p>가구 예시를 켜면 안방이 확대됩니다. 퀸(Q)·슈퍼싱글(SS) 등의 조합 또는 개별 치수를 선택하세요. 두 장은 가드와 프레임 없이 붙여 놓습니다. 화살표는 머리 방향이며 매트리스는 오른쪽 아래부터 배치합니다.</p>
   <h3>측정과 인쇄</h3>
   <p>거리 측정을 켜고 두 점을 누르면 추정 직선거리가 표시됩니다. 두 손가락이나 휠로 확대하고 끌어서 이동하세요. 인쇄할 때는 A4 세로, 배율 100%로 설정하고 2m 기준선이 20mm인지 확인하세요.</p>
 </dialog>
@@ -202,6 +318,7 @@ dialog button{width:34px;height:34px}
 'use strict';
 const $ = id => document.getElementById(id);
 const icons = {
+  swap:'M3 8h17l-4-4M21 16H4l4 4',
   info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 11v5 M12 7.5v.3',
   printer:'M6 8V3h12v5M6 17H4q-2 0-2-2v-5q0-2 2-2h16q2 0 2 2v5q0 2-2 2h-2M6 14h12v7H6z M18 11h1',
   dim:'M3 5v14M21 5v14M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4',
@@ -308,7 +425,7 @@ function showDetail(){
   $('detailArea').textContent=r?'약 '+surface(r.pts).toFixed(1)+' ㎡':'';
   $('detailDimensions').textContent=r?size(r)+' '+unit:'';
   $('resetRoom').hidden=!r;
-  $('description').textContent=r?r.note:measuring?'평면도 위에서 시작점과 끝점을 누르세요. 다시 시작하려면 새 지점을 누르세요.':'도면이나 목록에서 공간을 누르면 추정 면적과 치수 기준을 확인할 수 있어요.';
+  $('description').textContent=r?r.note:measuring?'평면도 위에서 시작점과 끝점을 누르세요. 다시 시작하려면 새 지점을 누르세요.':'공간을 누르면 추정 면적이 표시돼요. 가구 예시를 켜면 안방 침대 조합을 바꿀 수 있어요.';
 }
 function selectRoom(r){
   selected=r;
@@ -441,7 +558,7 @@ function bed(x,y,w,h){
   box(g,0,580,w,190,'#f7f5ef',fEdge,16,36);
   box(g,0,h-440,w,250,'#b1c9bd',fEdge,13,10);
 }
-bed(9570,3780,1650,2050);bed(9370,6470,1500,2050);
+bed(9370,6470,1500,2050);
 box(furniture,3420,3170,2190,2450,'#efe6d7','#c2b29d',19,24);
 for(let i=0;i<3;i++)box(furniture,5280,3250+740*i,890,735,'#c5d4cd','#789386',20,80);
 box(furniture,5980,3180,230,2390,'#d7e0db','#789386',20,76);
@@ -456,6 +573,7 @@ function labels(){
   $('labels').replaceChildren();
   const demo=furniture.style.display!=='none';
   for(const r of rooms){
+    if(demo&&r.id==='master'&&model)continue;
     const demoLabel={living:[4420,6060],master:[10110,3230],second:[10200,6200],entry:[3110,8230]};
     const [x,y]=demo&&demoLabel[r.id]?demoLabel[r.id]:r.at;
     const g=group($('labels'),x,y);
@@ -589,7 +707,10 @@ function roomAt(e){
 plot.addEventListener('pointerdown',e=>{
   if(e.button!==0)return;
   const p=localPoint(e);pointers.set(e.pointerId,p);plot.setPointerCapture(e.pointerId);
-  if(pointers.size===1){drag={p,anchor:toWorld(p),moved:false}}
+  if(pointers.size===1){
+    drag={p,anchor:toWorld(p),moved:false};
+    if(!measuring&&activeBeds&&model&&e.target.closest('.pad'))drag.beds=offset.slice();
+  }
   if(pointers.size===2){
     const {mid,dist}=pair();pinch={dist,anchor:toWorld(mid),zoom};drag=null;
   }
@@ -598,7 +719,7 @@ plot.addEventListener('pointermove',e=>{
   const p=localPoint(e);
   if(!pointers.has(e.pointerId)){
     if(measuring&&points.length===1)drawMeasure(toWorld(p));
-    else if(!measuring&&roomAt(e)!==hovered)highlight(roomAt(e));
+    else if(!measuring&&!e.target.closest('.pad')&&roomAt(e)!==hovered)highlight(roomAt(e));
     return;
   }
   pointers.set(e.pointerId,p);
@@ -606,7 +727,13 @@ plot.addEventListener('pointermove',e=>{
     const {mid,dist}=pair();zoomAt(pinch.zoom*dist/pinch.dist,mid,pinch.anchor);
   }else if(drag){
     if(Math.hypot(p[0]-drag.p[0],p[1]-drag.p[1])>5)drag.moved=true;
-    if(drag.moved){plot.classList.add('dragging');zoomAt(zoom,p,drag.anchor)}
+    if(drag.moved){
+      plot.classList.add('dragging');
+      if(drag.beds){
+        offset=drag.beds.map((n,i)=>n+Math.round((p[i]-drag.p[i])/scale()/5)*5);
+        refreshBed();
+      }else zoomAt(zoom,p,drag.anchor);
+    }
   }
 });
 function release(e){
@@ -616,7 +743,8 @@ function release(e){
       if(points.length===2)points=[];
       points.push(toWorld(localPoint(e)));drawMeasure();
     }else{
-      const r=roomAt(e);selectRoom(selected===r?null:r);
+      if(drag.beds)focusMaster();
+      else{const r=roomAt(e);selectRoom(selected===r?null:r)}
     }
   }
   pointers.delete(e.pointerId);drag=null;
@@ -655,7 +783,194 @@ function toggle(btn,layer){
   layer.style.display=on?'':'none';pressed(btn,on);
 }
 $('dims').onclick=()=>{toggle($('dims'),$('dimensions'));renderView()};
-$('furniture').onclick=()=>{toggle($('furniture'),furniture);labels()};
+// Bare mattresses, millimetres. Dimensions in the room model include no frame.
+// Main rectangle runs from the bathroom face to the inside edge of the window seat.
+const zone={left:8650,right:11625,top:2625,bottom:5850,postX:10350,postY:2670,postR:240};
+const sizes={
+  sg:{S:[910,1900],SS:[1070,1900],Q:[1520,1900],K:[1830,1900]},
+  kr:{S:[1000,2000],SS:[1100,2000],Q:[1500,2000],K:[1600,2000]}
+};
+const sizeNames={S:'싱글',SS:'슈퍼싱글',Q:'퀸',K:'킹'};
+const heads={up:'발코니',right:'창가',down:'아래 벽',left:'욕실'};
+const constrain=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
+function arrange(records,head,swap,offset){
+  const beds=swap?records.slice().reverse():records;
+  const wide=head==='left'||head==='right';
+  const total=beds.reduce((s,b)=>s+b.w,0),long=Math.max(...beds.map(b=>b.h));
+  const W=wide?long:total,H=wide?total:long;
+  // Anchor against the lower wall and window seat. Keep over-size layouts to scale.
+  const sx=zone.right-W,sy=zone.bottom-H;
+  const x=constrain(sx+offset[0],Math.min(zone.left,sx),Math.max(zone.left,sx));
+  const y=constrain(sy+offset[1],Math.min(zone.top,sy),Math.max(zone.top,sy));
+  let cursor=0;
+  const pads=beds.map(b=>{
+    const ax=x+(wide?(head==='right'?long-b.h:0):cursor);
+    const ay=y+(wide?cursor:(head==='down'?long-b.h:0));
+    cursor+=b.w;
+    return {...b,x:ax,y:ay,width:wide?b.h:b.w,height:wide?b.w:b.h};
+  });
+  const post=Math.min(...pads.map(p=>{
+    const dx=zone.postX-constrain(zone.postX,p.x,p.x+p.width);
+    const dy=zone.postY-constrain(zone.postY,p.y,p.y+p.height);
+    return Math.hypot(dx,dy)-zone.postR;
+  }));
+  const gaps={bath:x-zone.left,post,glass:y-zone.top,seat:zone.right-x-W,wall:zone.bottom-y-H};
+  const conflicts=[];
+  if(gaps.bath<0)conflicts.push('욕실 쪽');
+  if(gaps.post<0)conflicts.push('기둥');
+  if(gaps.glass<0)conflicts.push('발코니 쪽 벽');
+  if(gaps.seat<0)conflicts.push('창가 턱');
+  if(gaps.wall<0)conflicts.push('아래 벽');
+  return {head,total,long,W,H,x,y,pads,gaps,conflicts,offset:[x-sx,y-sy]};
+}
+const mmText=n=>Math.round(n).toLocaleString('en-US');
+const bedroom=$('sleepLayer');
+let model=null,activeBeds=false,region='sg',head='right',reversed=false,offset=[0,0];
+const sets=['A','B'];
+const choices=sets.map(k=>$('size'+k));
+const handInputs=['aw','ah','bw','bh'].map($);
+for(const [i,sel] of choices.entries()){
+  for(const [code,name] of Object.entries(sizeNames)){
+    sel.add(new Option(name+' ('+code+')',code));
+  }
+  if(i)sel.add(new Option('한 장만','off'));
+  sel.onchange=()=>{offset=[0,0];reversed=false;refreshBed()};
+}
+const comboButtons=Array.from($('combos').querySelectorAll('button'));
+const dirButtons=Array.from($('heads').querySelectorAll('button'));
+const stepButtons=Array.from($('planner').querySelectorAll('[data-move]'));
+function getSizes(){
+  if(region==='custom'){
+    return sets.map((id,i)=>({id,code:id,w:handInputs[i*2].valueAsNumber,h:handInputs[i*2+1].valueAsNumber}));
+  }
+  return choices.flatMap((sel,i)=>{
+    if(sel.value==='off')return [];
+    const [w,h]=sizes[region][sel.value];
+    return [{id:sets[i],code:sel.value,w,h}];
+  });
+}
+function setRegion(next){
+  if(next==='custom'&&region!=='custom'){
+    const source=getSizes();
+    if(source.length===1)source.push({w:sizes[region].SS[0],h:sizes[region].SS[1]});
+    source.flatMap(b=>[b.w,b.h]).forEach((n,i)=>handInputs[i].value=n);
+  }
+  region=next;
+  for(const id of ['sg','kr','custom'])pressed($(id),region===id);
+  choices.forEach(sel=>sel.hidden=next==='custom');
+  $('planner').querySelectorAll('.handSize').forEach(el=>el.hidden=next!=='custom');
+  $('combos').hidden=next==='custom';
+  offset=[0,0];refreshBed();
+}
+function setPair(a,b){
+  choices[0].value=a;choices[1].value=b;
+  offset=[0,0];reversed=false;refreshBed();
+}
+function defaults(){
+  head='right';reversed=false;offset=[0,0];
+  choices[0].value='Q';choices[1].value='SS';setRegion('sg');
+}
+function drawPad(p){
+  const {x,y,w,h,id,code}=p;
+  const [ox,oy,deg]={up:[x,y,0],right:[x+h,y,90],down:[x+w,y+h,180],left:[x,y+w,-90]}[head];
+  const g=group(bedroom,ox,oy,deg);
+  const [border,base,band]=id==='A'?['#226e63','#deeee7','#99c7b7']:['#526e9d','#e3ebf9','#afc2e3'];
+  box(g,0,0,w,h,'#fffefb',border,15,40);
+  const count=w>=1400?2:1;
+  for(let i=0;i<count;i++){
+    const width=Math.min(610,w/count-100);
+    box(g,w*(i+.5)/count-width/2,80,width,332,'#fffdfa',border,11,58);
+  }
+  box(g,8,480,w-16,h-488,base,border,10,30);
+  box(g,12,490,w-24,118,band,'none',0,16);
+  box(g,15,h-193,w-30,100,band);
+  const label=group(g,w/2,(h+380)/2,-deg);
+  svg(label,'text',{y:7,fill:border,'font-size':Math.min(218,w/3.9)},region==='custom'?id:id+' · '+code);
+  svg(label,'text',{y:191,fill:border,'font-size':Math.min(144,(deg%180?h:w)/6.7)},w+'×'+h);
+  box(g,0,0,w,h,'transparent').setAttribute('class','pad');
+}
+function drawBeds(){
+  bedroom.replaceChildren();
+  if(!model||!activeBeds)return;
+  for(const p of model.pads)drawPad(p);
+  // Accent actual intersections. A mattress outside the usable area stays visible.
+  if(model.conflicts.length){
+    const clip=svg(bedroom,'clipPath',{id:'mattressOutline'});
+    for(const p of model.pads)box(clip,p.x,p.y,p.width,p.height,'white');
+    const hits=svg(bedroom,'g',{'clip-path':'url(#mattressOutline)',opacity:'.86'});
+    const red='#df5035';
+    circle(hits,zone.postX,zone.postY,zone.postR,red);
+    box(hits,0,0,zone.left,12000,red);box(hits,0,0,16000,zone.top,red);
+    box(hits,zone.right,0,8000,12000,red);box(hits,0,zone.bottom,16000,8000,red);
+    for(const p of model.pads)box(bedroom,p.x,p.y,p.width,p.height,'none',red,19,33);
+  }
+}
+function refreshBed(){
+  const custom=region==='custom';
+  const invalid=custom&&handInputs.some(el=>!el.value||!el.validity.valid);
+  $('bedError').hidden=!invalid;$('fitCard').hidden=invalid;
+  $('bedError').textContent=invalid?'폭 600~2,200, 길이 1,500~2,400 사이의 정수(mm)를 입력하세요.':'';
+  comboButtons.forEach(b=>pressed(b,b.dataset.pair===choices.map(sel=>sel.value).join(',')));
+  dirButtons.forEach(b=>pressed(b,b.dataset.head===head));
+  const data=getSizes();
+  $('swap').disabled=data.length!==2||invalid;
+  sets.forEach((id,i)=>{
+    const b=data[i];
+    $('des'+id).textContent=custom?'폭 × 길이 (mm)':b?mmText(b.w)+' × '+mmText(b.h):'미사용';
+  });
+  model=invalid?null:arrange(data,head,reversed,offset);
+  drawBeds();
+  if(!model)return;
+  offset=model.offset;
+  const {gaps,conflicts,total,long}=model;
+  $('totalBed').textContent=mmText(total)+' × '+mmText(long);
+  for(const key of ['bath','post','glass'])$(key+'Gap').textContent=mmText(gaps[key]);
+  let level='ok',msg='도면상 겹침 없음 · 간격은 추정값입니다.';
+  if(conflicts.length){
+    level='conflict';msg=conflicts.join(', ')+' 겹침 · 빨간 부분을 확인하세요.';
+  }else if(Math.min(gaps.bath,gaps.post,gaps.glass)<100){
+    level='caution';msg='여유 10cm 미만 · 오차에 따라 닿을 수 있어요. 실측이 필요합니다.';
+  }else if(gaps.bath<500||gaps.glass<500){
+    level='caution';msg=(gaps.bath<500?'욕실':'발코니')+' 쪽 통로가 좁아질 수 있어요.';
+  }
+  $('fitCard').dataset.level=level;$('fitMsg').textContent=msg;
+  for(const btn of stepButtons){
+    const [dx,dy]=btn.dataset.move.split(',').map(Number);
+    const other=arrange(data,head,reversed,[offset[0]+dx*50,offset[1]+dy*50]);
+    btn.disabled=other.x===model.x&&other.y===model.y;
+  }
+}
+function shiftPair(dx,dy){
+  if(!model)return;
+  offset=[offset[0]+dx,offset[1]+dy];refreshBed();
+}
+function focusMaster(){
+  center=[9460,4225];
+  zoom=Math.min(4.8,(width-32)/7100/base,(height-112)/4920/base);
+  renderView();
+}
+function showFurniture(on){
+  activeBeds=on;
+  document.body.classList.toggle('planning',on);
+  pressed($('furniture'),on);furniture.style.display=on?'':'none';
+  $('planner').hidden=!on;
+  setMeasure(false);selectRoom(null);
+  document.querySelector('aside').scrollTop=0;
+  layout();refreshBed();
+  if(on)focusMaster();else fit();
+}
+for(const id of ['sg','kr','custom'])$(id).onclick=()=>setRegion(id);
+comboButtons.forEach(btn=>btn.onclick=()=>setPair(...btn.dataset.pair.split(',')));
+dirButtons.forEach(btn=>btn.onclick=()=>{head=btn.dataset.head;offset=[0,0];refreshBed()});
+stepButtons.forEach(btn=>btn.onclick=()=>shiftPair(...btn.dataset.move.split(',').map(n=>Number(n)*50)));
+handInputs.forEach(el=>el.oninput=()=>{offset=[0,0];refreshBed()});
+$('swap').onclick=()=>{reversed=!reversed;refreshBed()};
+$('align').onclick=()=>{offset=[0,0];refreshBed()};
+$('roomZoom').onclick=focusMaster;
+$('resetBed').onclick=()=>{defaults();focusMaster()};
+$('furniture').onclick=()=>showFurniture(!activeBeds);
+defaults();
+
 $('print').onclick=()=>window.print();
 let prior;
 window.addEventListener('beforeprint',()=>{
@@ -663,7 +978,7 @@ window.addEventListener('beforeprint',()=>{
   prior={zoom,center,dim:$('dimensions').style.display};
   printing=true;zoom=1;center=[6125,4550];
   $('dimensions').style.display='';
-  $('printNote').textContent='단위 '+unit+' · 공간별 가로 × 세로는 주요 구간의 추정 안쪽 치수입니다. 외곽선은 벽 중심과 난간 기준입니다. 실측 후 사용하세요.'+(furniture.style.display==='none'?'':' 가구는 배치 예시입니다.');
+  $('printNote').textContent='단위 '+unit+' · 공간별 가로 × 세로는 주요 구간의 추정 안쪽 치수입니다. 외곽선은 벽 중심과 난간 기준입니다. 실측 후 사용하세요.'+(activeBeds&&model?' 안방 매트리스 '+model.pads.map(p=>p.w+'×'+p.h).join(' + ')+' mm · 머리 방향 '+heads[head]+' · '+$('fitMsg').textContent:'');
   layout();
 });
 window.addEventListener('afterprint',()=>{
