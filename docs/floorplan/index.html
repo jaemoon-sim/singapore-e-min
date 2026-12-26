@@ -181,6 +181,29 @@ dialog button{width:34px;height:34px}
 @media print{
  #planner{display:none!important}body.planning .workspace{position:static;height:auto}
 }
+#studio{padding:18px;order:-3;border-bottom:1px solid var(--line);font-size:13px;flex-shrink:0}
+#studio p{font-size:12px;line-height:1.6;color:#607572;margin:8px 0 12px}
+#studio #saveState,#studio a{color:var(--green)}
+#studio .duo{display:flex;align-items:center;gap:6px;margin:9px 0}
+#studio .duo>*{flex:1;min-width:0}
+#studio label{display:block;font-size:12px;font-weight:600}
+#studio input,#studio select,#studio textarea,#studio button{font:inherit;border:1px solid #cedbd7;border-radius:8px;padding:8px;min-height:35px}
+#studio input,#studio select,#studio textarea{display:block;width:100%;margin-top:5px;background:white;color:var(--ink);font-weight:400;font-size:14px}
+#studio .primary{border:0;font-weight:600;padding:9px 14px}
+#studio #applyPiece,#pieces button{width:100%}
+#studio #removePiece{color:#a94323}
+#studio #fine small{flex:1.8}
+#pieces button{justify-content:space-between;margin-top:6px;overflow:hidden}
+#pieces span{overflow:hidden;text-overflow:ellipsis}
+#placed{pointer-events:none}
+.arranging #placed [data-piece]{pointer-events:all;cursor:move}
+.arranging #labels{opacity:.22}
+#arrange{color:var(--green);background:var(--tint)}
+#arrange[aria-pressed=true]{color:white;background:var(--navy)}
+@media(max-width:1050px){.tools button{padding:0 8px}}
+@media(max-width:600px){.tools button .ico{display:none}.tools button{padding:0 7px}.tools{gap:0}#studio input,#studio select,#studio textarea{font-size:16px}}
+@media(max-width:345px){.tools button{padding:0 4px}}
+@media print{#studio{display:none!important}}
 </style>
 </head>
 <body>
@@ -210,7 +233,7 @@ dialog button{width:34px;height:34px}
       </defs>
       <g id="plan">
         <g id="floors"></g><g id="patterns"></g><g id="focusLayer"></g><g id="furnishing" style="display:none"></g>
-        <g id="fixtures"></g><g id="structure"></g><g id="sleepLayer"></g><g id="labels"></g><g id="dimensions"></g><g id="measureLayer"></g>
+        <g id="fixtures"></g><g id="structure"></g><g id="sleepLayer"></g><g id="labels"></g><g id="dimensions"></g><g id="placed"></g><g id="measureLayer"></g>
       </g>
     </svg>
     <div class="floating tools" role="group" aria-label="도면 도구">
@@ -218,7 +241,7 @@ dialog button{width:34px;height:34px}
       <button data-icon="ruler" class="mode" id="measure" aria-pressed="false">거리 측정</button>
       <i class="rule"></i>
       <button data-icon="dim" id="dims" aria-pressed="true">치수선</button>
-      <button data-icon="sofa" id="furniture" aria-pressed="false" title="안방 매트리스 조합과 방향 설정">가구 예시</button>
+      <button data-icon="sofa" id="furniture" aria-pressed="false" title="안방 매트리스 조합과 방향 설정">가구 예시</button><button id="arrange" aria-pressed="false">가구 배치</button>
     </div>
     <div id="prompt" hidden><span id="msg" role="status"></span><button id="clear" aria-label="측정 지우기" data-icon="undo" hidden></button></div>
     <svg id="ruler" height="28" width="150" aria-hidden="true"></svg>
@@ -230,7 +253,28 @@ dialog button{width:34px;height:34px}
     </div>
   </section>
   <aside aria-label="공간 정보">
-    <section id="planner" hidden aria-label="안방 매트리스 배치">
+    <section id="studio" hidden>
+<div class="bedRow"><h2>가구 배치</h2><button class="push primary" id="newPiece">＋ 새 가구</button></div>
+<p id="saveState" role="status">이 브라우저에 자동 저장됩니다.</p>
+<form id="pieceForm">
+<div class="duo"><label>종류<select id="kind"></select></label><label>이름<input id="nickname" maxlength="32" placeholder="예) 거실 소파"></label></div>
+<label>IKEA 상품 링크 · 선택 <a id="productPage" target="_blank" rel="noreferrer" hidden>상품 보기 ↗</a><input type="url" id="productUrl" placeholder="https://www.ikea.com/sg/en/p/…"></label>
+<div id="ikeaHelp" hidden><p id="ikeaStatus" role="status"></p><textarea id="specs" rows="2" placeholder="상품의 Measurements에서 Width, Depth 또는 Length가 적힌 부분을 복사해 붙여넣으세요." aria-label="제품 치수 붙여넣기"></textarea></div>
+<div class="duo"><label>가로 (cm)<input id="pw" required type="number" min="1" max="1200" step=".1"></label><label>깊이 · 길이 (cm)<input id="pd" required type="number" min="1" max="1200" step=".1"></label></div>
+<button class="primary" id="applyPiece">도면에 추가</button>
+</form>
+<div id="pieceActions" hidden>
+<div class="duo"><button id="turnPiece">↻ 90° 회전</button><button id="copyPiece">복제</button><button id="removePiece">삭제</button></div>
+<div class="duo" id="fine"><small>1cm 이동</small><button>←</button><button>↑</button><button>↓</button><button>→</button></div>
+</div>
+<p>가구를 끌어 옮기세요. 벽이나 다른 가구와 겹쳐도 배치됩니다. 치수는 추정값입니다.</p>
+<div class="bedRow"><strong id="pieceCount"></strong><button class="push" id="undoPiece">↶ 실행 취소</button></div>
+<div id="pieces"></div>
+<div class="duo"><button id="exportRoom">파일로 저장</button><button id="importRoom">불러오기</button></div>
+<input type="file" id="roomFile" accept=".json,application/json" hidden>
+<p>다른 기기에서 이어서 작업하려면 저장한 JSON 파일을 옮겨 불러오세요. 브라우저 데이터를 지우면 자동 저장본도 삭제됩니다.</p>
+</section>
+<section id="planner" hidden aria-label="안방 매트리스 배치">
       <div class="bedRow bedTop"><h2 data-icon="bed">안방 매트리스</h2>
         <button id="roomZoom" class="push" data-icon="fit">안방 보기</button>
         <button id="resetBed" data-icon="undo" title="기본 조합으로 초기화" aria-label="기본 조합으로 초기화"></button>
@@ -709,9 +753,16 @@ plot.addEventListener('pointerdown',e=>{
   const p=localPoint(e);pointers.set(e.pointerId,p);plot.setPointerCapture(e.pointerId);
   if(pointers.size===1){
     drag={p,anchor:toWorld(p),moved:false};
+    const hit=arranging&&e.target.closest('[data-piece]');
+    if(hit){
+      const i=Number(hit.getAttribute('data-piece'));
+      choosePiece(i);
+      drag.object=items[i];drag.start=[drag.object.x,drag.object.y];drag.before=encodeRoom();
+    }
     if(!measuring&&activeBeds&&model&&e.target.closest('.pad'))drag.beds=offset.slice();
   }
   if(pointers.size===2){
+    if(drag?.object&&drag.moved){rememberRoom(drag.before);saveRoom();$('undoPiece').disabled=false}
     const {mid,dist}=pair();pinch={dist,anchor:toWorld(mid),zoom};drag=null;
   }
 });
@@ -729,7 +780,10 @@ plot.addEventListener('pointermove',e=>{
     if(Math.hypot(p[0]-drag.p[0],p[1]-drag.p[1])>5)drag.moved=true;
     if(drag.moved){
       plot.classList.add('dragging');
-      if(drag.beds){
+      if(drag.object){
+        movePiece(drag.object,...drag.start.map((n,i)=>n+Math.round((p[i]-drag.p[i])/scale()/5)*5));
+        drawItems();
+      }else if(drag.beds){
         offset=drag.beds.map((n,i)=>n+Math.round((p[i]-drag.p[i])/scale()/5)*5);
         refreshBed();
       }else zoomAt(zoom,p,drag.anchor);
@@ -738,7 +792,8 @@ plot.addEventListener('pointermove',e=>{
 });
 function release(e){
   if(!pointers.has(e.pointerId))return;
-  if(drag&&!drag.moved&&e.type==='pointerup'){
+  if(drag?.object&&drag.moved){rememberRoom(drag.before);saveRoom();$('undoPiece').disabled=false}
+  if(drag&&!drag.object&&!drag.moved&&e.type==='pointerup'){
     if(measuring){
       if(points.length===2)points=[];
       points.push(toWorld(localPoint(e)));drawMeasure();
@@ -766,11 +821,11 @@ plot.addEventListener('keydown',e=>{
   else if(e.key==='0')fit();
 });
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&!$('info').open){setMeasure(false);selectRoom(null)}
+  if(e.key==='Escape'&&!$('info').open){if(arranging)studioMode(false);else setMeasure(false);selectRoom(null)}
 });
 $('clear').onclick=()=>{points=[];drawMeasure()};
-$('pick').onclick=()=>setMeasure(false);
-$('measure').onclick=()=>setMeasure(!measuring);
+$('pick').onclick=()=>arranging?studioMode(false):setMeasure(false);
+$('measure').onclick=()=>{if(arranging)studioMode(false);setMeasure(!measuring)};
 $('resetRoom').onclick=()=>selectRoom(null);
 $('more').onclick=()=>zoomAt(zoom*1.3);
 $('less').onclick=()=>zoomAt(zoom/1.3);
@@ -950,7 +1005,7 @@ function focusMaster(){
   renderView();
 }
 function showFurniture(on){
-  activeBeds=on;
+  activeBeds=on;$('placed').style.display=on?'none':'';
   document.body.classList.toggle('planning',on);
   pressed($('furniture'),on);furniture.style.display=on?'':'none';
   $('planner').hidden=!on;
@@ -968,7 +1023,7 @@ $('swap').onclick=()=>{reversed=!reversed;refreshBed()};
 $('align').onclick=()=>{offset=[0,0];refreshBed()};
 $('roomZoom').onclick=focusMaster;
 $('resetBed').onclick=()=>{defaults();focusMaster()};
-$('furniture').onclick=()=>showFurniture(!activeBeds);
+$('furniture').onclick=()=>{if(arranging)studioMode(false);showFurniture(!activeBeds);$('placed').style.display=activeBeds?'none':''};
 defaults();
 
 $('print').onclick=()=>window.print();
@@ -987,6 +1042,174 @@ window.addEventListener('afterprint',()=>{
 });
 layout();selectRoom(null);setUnit(unit);
 new ResizeObserver(layout).observe(plot);
+const studioKey='interlace.furniture.v1';
+const types=['소파','침대','책상','식탁','의자','책장','옷장','서랍장','테이블','러그','기타'];
+const catalogue={'00522047':['BILLY',80,28],'10449909':['LACK',55,55],'70431534':['LACK',55,55],'20351884':['KALLAX',76.5,39]};
+Object.assign(catalogue,{
+  '70351886':['KALLAX',76.5,39],'09416759':['LAGKAPTEN / ADILS',120,60],
+  '99278329':['KALLAX',147,39],'30522041':['BILLY',40,28],
+  '80354276':['MICKE',105,50],'59628018':['ALEX',36,58],
+  '70449906':['LACK',90,55],'60351434':['TROFAST',99,44]
+});
+let lookupSerial=0;
+async function lookupProduct(p,serial){
+  $('ikeaStatus').textContent='IKEA에서 치수를 확인하는 중…';
+  let dims;
+  try{
+    const response=await fetch(p.url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(5500)});
+    if(!response.ok||productLink(response.url)?.id!==p.id)throw Error();
+    const text=(await response.text()).replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]*>|&nbsp;|&#160;/g,' ').replace(/\s+/g,' ');
+    const section=text.match(/(?:Measurements|제품 크기|치수)\s*((?:Width|Depth|Length|너비|폭|깊이|길이)[\s\S]{1,320})/i);
+    if(section)dims=readSpec(section[1]);
+  }catch{}
+  if(serial===lookupSerial&&!$('pw').value&&!$('pd').value&&!$('specs').value)fillSpecs(dims);
+}
+let arranging=false,items=[],currentPiece=-1;
+const historyStack=[];
+for(const name of types)$('kind').add(new Option(name,name));
+function productLink(raw){
+  try{
+    const u=new URL(raw);
+    if(u.protocol!=='https:'||!['www.ikea.com','ikea.com'].includes(u.host)||u.username||u.password||u.pathname.length>500)return;
+    const match=u.pathname.match(/^\/[a-z]{2}\/[a-z]{2}\/p\/([^/]*?)(?:s)?(\d{8})\/?$/i);
+    if(match)return {id:match[2],name:match[1].split('-')[0].toUpperCase().slice(0,32),url:u.origin+u.pathname};
+  }catch{}
+}
+function readSpec(raw){
+  const s=raw.split(/packaging|포장/i)[0];
+  function read(keys){
+    const m=s.match(new RegExp('(?:^|[\\s,;])(?:'+keys+')\\s*:?\\s*(\\d+(?:[.,]\\d+)?)\\s*(cm|mm|m|센티미터|밀리미터)','i'));
+    if(m)return Math.round(Number(m[1].replace(',','.'))*({m:1000,mm:1,'밀리미터':1}[m[2].toLowerCase()]||10))/10;
+  }
+  const w=read('width|폭|너비|가로'),d=read('depth|깊이|세로')||read('length|길이');
+  if(w&&d)return [w,d];
+}
+function fillSpecs(pair){
+  $('pw').value=pair?.[0]??'';$('pd').value=pair?.[1]??'';
+  $('ikeaStatus').textContent=pair?'치수를 채웠어요. 방향과 크기를 확인하세요.':'치수를 직접 입력하거나 상품 페이지의 제품 치수를 붙여넣으세요.';
+}
+function linkChanged(editing=false){
+  lookupSerial++;const raw=$('productUrl').value.trim(),p=productLink(raw);
+  $('productUrl').setCustomValidity(raw&&!p?'IKEA 상품 페이지의 전체 주소를 입력하세요.':'');
+  $('productPage').hidden=!p;$('ikeaHelp').hidden=!raw;
+  $('specs').value='';
+  if(!p){$('ikeaStatus').textContent='www.ikea.com 상품 상세 주소를 입력하세요.';return}
+  $('productPage').href=p.url;
+  if(editing){$('ikeaStatus').textContent='저장된 치수입니다.';return}
+  const previous=items.find(a=>a.url===p.url);
+  const known=catalogue[p.id]||(previous&&[previous.name,previous.w/10,previous.d/10]);
+  $('nickname').value=known?.[0]||p.name;
+  fillSpecs(known?.slice(1));if(!known)lookupProduct(p,lookupSerial);
+}
+$('productUrl').oninput=()=>linkChanged();
+$('specs').oninput=()=>fillSpecs(readSpec($('specs').value));
+function encodeRoom(){return JSON.stringify({version:1,items})}
+function decodeRoom(raw){
+  const data=JSON.parse(raw);
+  const valid=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
+  if(data?.version!==1||!Array.isArray(data.items)||data.items.length>200)throw Error();
+  return data.items.map(({kind,name,url,w,d,x,y,r})=>{
+    if(!types.includes(kind)||typeof name!=='string'||name.length>32||typeof url!=='string'||(url&&!productLink(url))||
+       !valid(w,10,12000)||!valid(d,10,12000)||!valid(x,0,12250)||!valid(y,0,9400)||![0,90,180,270].includes(r))throw Error();
+    return {kind,name,url:productLink(url)?.url||'',w,d,x,y,r};
+  });
+}
+function saveRoom(){
+  try{localStorage.setItem(studioKey,encodeRoom());$('saveState').textContent='이 브라우저에 자동 저장됨'}
+  catch{$('saveState').textContent='자동 저장 실패 · 파일로 저장해 주세요.'}
+}
+function drawItems(){
+  const layer=$('placed');layer.replaceChildren();
+  items.forEach(({kind,name,w,d,x,y,r},i)=>{
+    const g=group(layer,x,y,r),active=arranging&&i===currentPiece;
+    g.setAttribute('data-piece',i);
+    const color=active?'#07685c':'#675646',fill=active?'#bce6d9':'#f3dec1';
+    const b=box(g,-w/2,-d/2,w,d,fill,color,active?28:16,Math.min(w,d,220)/5);
+    b.setAttribute('fill-opacity',kind==='러그'?.5:.96);
+    if(kind==='침대'||kind==='소파'){
+      const n=kind==='침대'?(w>1200?2:1):3;
+      for(let j=0;j<n;j++)box(g,-w*.45+j*w*.9/n,-d*.44,w*.84/n,d*.2,'#fff9ee',color,9,40);
+    }else if(['책장','옷장','서랍장','책상'].includes(kind)){
+      box(g,-w*.43,d*.32,w*.86,d*.05,color);
+    }
+    const title=name||kind,short=title.length>9?title.slice(0,8)+'…':title;
+    const font=Math.min(190,d*.31,w*.85/short.length);
+    svg(g,'text',{'text-anchor':'middle',y:font*.37,fill:'#263f3a','font-size':font,'font-weight':650,transform:r>=180?'rotate(180)':''},short);
+    svg(g,'title',{},title+' · '+w/10+' × '+d/10+' cm');
+  });
+}
+function choosePiece(i){
+  currentPiece=i;
+  const a=items[i];
+  $('kind').value=a?.kind||types[0];$('nickname').value=a?.name||'';
+  $('productUrl').value=a?.url||'';linkChanged(true);
+  $('pw').value=a?a.w/10:'';$('pd').value=a?a.d/10:'';
+  $('applyPiece').textContent=a?'수정 적용':'도면에 추가';
+  $('pieceActions').hidden=!a;
+  $('pieceCount').textContent='배치한 가구 '+items.length;
+  $('undoPiece').disabled=!historyStack.length;
+  $('pieces').replaceChildren();
+  items.forEach((item,j)=>{
+    const btn=document.createElement('button'),label=document.createElement('span'),size=document.createElement('small');
+    label.textContent=item.name||item.kind;size.textContent=item.w/10+' × '+item.d/10+' cm';
+    btn.append(label,size);pressed(btn,i===j);
+    btn.onclick=()=>{choosePiece(j);center=[item.x,item.y];renderView();document.querySelector('aside').scrollTop=0};
+    $('pieces').append(btn);
+  });
+  drawItems();
+}
+function rememberRoom(raw=encodeRoom()){
+  historyStack.push(raw);if(historyStack.length>40)historyStack.shift();
+}
+function commitRoom(i){saveRoom();choosePiece(i)}
+function movePiece(a,x,y){
+  a.x=constrain(Math.round(x),0,12250);a.y=constrain(Math.round(y),0,9400);
+}
+function insertPiece(a){
+  if(items.length>=200){$('saveState').textContent='가구는 최대 200개까지 배치할 수 있어요.';return}
+  rememberRoom();items.push(a);commitRoom(items.length-1);
+}
+$('newPiece').onclick=()=>{choosePiece(-1);$('kind').focus()};
+$('pieceForm').onsubmit=e=>{
+  e.preventDefault();
+  const attrs={kind:$('kind').value,name:$('nickname').value.trim(),url:productLink($('productUrl').value)?.url||'',w:Math.round($('pw').value*10),d:Math.round($('pd').value*10)};
+  if(currentPiece<0){
+    const a={...attrs,r:0};movePiece(a,...center);insertPiece(a);
+  }else{rememberRoom();Object.assign(items[currentPiece],attrs);commitRoom(currentPiece)}
+};
+$('turnPiece').onclick=()=>{rememberRoom();const a=items[currentPiece];a.r=(a.r+90)%360;commitRoom(currentPiece)};
+$('copyPiece').onclick=()=>{const a={...items[currentPiece]};movePiece(a,a.x+250,a.y+250);insertPiece(a)};
+$('removePiece').onclick=()=>{rememberRoom();items.splice(currentPiece,1);commitRoom(-1)};
+$('fine').querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>{
+  const a=items[currentPiece];rememberRoom();movePiece(a,a.x+[-10,0,0,10][i],a.y+[0,-10,10,0][i]);commitRoom(currentPiece)
+});
+$('undoPiece').onclick=()=>{if(historyStack.length){items=decodeRoom(historyStack.pop());commitRoom(-1)}};
+$('exportRoom').onclick=()=>{
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([encodeRoom()],{type:'application/json'}));
+  a.download='interlace-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+};
+$('importRoom').onclick=()=>$('roomFile').click();
+$('roomFile').onchange=async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  try{
+    if(file.size>1000000)throw Error();
+    const incoming=decodeRoom(await file.text());
+    if(items.length&&!confirm('현재 배치를 파일의 배치로 교체할까요?'))return;
+    rememberRoom();items=incoming;commitRoom(-1);fit();
+  }catch{$('saveState').textContent='파일을 읽지 못했어요. 이 도면에서 저장한 JSON 파일을 선택하세요.'}
+};
+function studioMode(on){
+  if(on&&activeBeds)showFurniture(false);
+  arranging=on;setMeasure(false);selectRoom(null);
+  document.body.classList.toggle('arranging',on);
+  document.body.classList.toggle('planning',on||activeBeds);
+  $('studio').hidden=!on;pressed($('arrange'),on);pressed($('pick'),!on);
+  document.querySelector('aside').scrollTop=0;
+  choosePiece(-1);layout();
+}
+$('arrange').onclick=()=>studioMode(!arranging);
+try{const raw=localStorage.getItem(studioKey);if(raw){items=decodeRoom(raw);if(items.length)studioMode(true)}}
+catch{$('saveState').textContent='저장된 배치를 불러오지 못했어요. 파일 저장을 이용하세요.'}
 </script>
 </body>
 </html>
